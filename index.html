@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAMNART Newsletter Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
+
+        :root {
+            --bg-color-dark: #121212;
+            --surface-color-dark: #1E1E1E;
+            --text-color: #E0E0E0;
+            --accent-color-1: #03DAC6;
+            --accent-color-2: #BB86FC;
+            --border-color: #424242;
+            --success-color: #4CAF50;
+            --error-color: #F44336;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color-dark);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .dashboard-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--surface-color-dark);
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        h1 {
+            color: var(--accent-color-2);
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 700;
+        }
+
+        h2 {
+            color: var(--accent-color-1);
+            margin-top: 0;
+            border-bottom: 2px solid var(--accent-color-1);
+            padding-bottom: 8px;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background-color: var(--accent-color-1);
+            color: var(--surface-color-dark);
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+            transition: background-color 0.3s, transform 0.2s;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background-color: #00A389;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background-color: #424242;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status-message {
+            margin-top: 15px;
+            font-style: italic;
+            color: var(--text-color);
+        }
+
+        .status-message.success {
+            color: var(--success-color);
+        }
+
+        .status-message.error {
+            color: var(--error-color);
+        }
+
+        .recent-newsletter-preview {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-top: 20px;
+            background-color: #000;
+            min-height: 400px;
+            overflow-y: scroll;
+        }
+        
+        iframe {
+            width: 100%;
+            height: 400px;
+            border: none;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table th, .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table th {
+            color: var(--accent-color-2);
+        }
+        
+        .data-table tr:hover {
+            background-color: #2a2a2a;
+        }
+
+
+        .unsubscribe-btn {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .unsubscribe-btn:hover {
+            background-color: #d32f2f;
+        }
+
+        .subscribe-btn {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .subscribe-btn:hover {
+            background-color: #388e3c;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 300px;
+        }
+
+        a {
+            color: var(--accent-color-1);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <div class="card">
+        <h2>Newsletter Control</h2>
+        <button class="btn" id="send-newsletter-btn">Generate & Send Newsletter</button>
+        <p id="send-status" class="status-message"></p>
+        <p>This will initiate the workflow to find news, generate the email, and send it to all active subscribers.</p>
+    </div>
+
+    <div class="card">
+        <h2>Recent Newsletter Preview</h2>
+        <button class="btn" id="view-recent-btn">View Recent Newsletter</button>
+        <p id="view-status" class="status-message"></p>
+        <div class="recent-newsletter-preview">
+            <iframe id="newsletter-iframe" title="Recent Newsletter Preview"></iframe>
+        </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+        <h2>Subscriber Statistics</h2>
+        <div class="chart-container">
+            <canvas id="subscriberChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+        <h2>Subscriber Management</h2>
+        <p id="subscriber-status" class="status-message"></p>
+        <button class="btn" id="refresh-subscribers-btn">Refresh Subscriber List</button>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="subscriber-list">
+                <tr><td colspan="4">No subscribers to display. Click 'Refresh Subscriber List' to load.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+        <h2>Ad Generator</h2>
+        <button class="btn" id="generate-ad-btn">Generate Pharmacy Ad</button>
+        <p id="ad-status" class="status-message"></p>
+        <div id="ad-preview" style="margin-top: 16px; min-height: 220px; display: flex; align-items: center; justify-content: center; background: #222; border-radius: 8px; border: 1px solid var(--border-color);">
+            <span style="color: #888;">No ad generated yet.</span>
+        </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+        <h2>Data Sources</h2>
+        <p>Links to the Google Sheets used in the workflow for easy access:</p>
+        <ul>
+            <li><a href="https://docs.google.com/spreadsheets/d/1rF8uu2Tyip8lO2QsZMTuRJrHG6wYlF66hzPcQnbkJGA" target="_blank">Topics Sheet</a></li>
+            <li><a href="https://docs.google.com/spreadsheets/d/1n1uzgtYwdBflwp4htiE7aAqV-_F7lWivI57BIK0buzU" target="_blank">Subscribers Sheet</a></li>
+            <li><a href="https://docs.google.com/spreadsheets/d/1-ocB5pV18GrcG0ImDgV0zPLCTPqmQ0TXlqq9qRMeV-Q" target="_blank">Ads Sheet</a></li>
+        </ul>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Ad Generator Button ---
+        const adBtn = document.getElementById('generate-ad-btn');
+        const adStatus = document.getElementById('ad-status');
+        const adPreview = document.getElementById('ad-preview');
+        adBtn.addEventListener('click', async () => {
+            adBtn.disabled = true;
+            adStatus.textContent = 'Generating pharmacy ad...';
+            adStatus.className = 'status-message';
+            adPreview.innerHTML = '<span style="color: #888;">Loading...</span>';
+            try {
+                const result = await fetchData('https://phpstack-1469855-5807250.cloudwaysapps.com/webhook/ads');
+                let imgUrl = null;
+                // If result is an array with a 'link' or 'link ' property, use it
+                if (Array.isArray(result) && result.length > 0) {
+                    const item = result[0];
+                    imgUrl = item.link || item['link '] || null;
+                    if (imgUrl) imgUrl = imgUrl.trim();
+                    // Convert Google Drive share link to direct link if needed
+                    if (imgUrl && imgUrl.includes('drive.google.com')) {
+                        // Extract id=... or /d/.../
+                        let match = imgUrl.match(/[?&]id=([^&\s]+)/) || imgUrl.match(/\/d\/([\w-]+)/);
+                        if (match && match[1]) {
+                            imgUrl = `https://drive.google.com/uc?export=view&id=${match[1]}`;
+                        }
+                    }
+                }
+                if (result.error) {
+                    adStatus.textContent = `Error: ${result.error}`;
+                    adStatus.className = 'status-message error';
+                    adPreview.innerHTML = '<span style="color: #F44336;">Failed to generate ad.</span>';
+                } else if (imgUrl) {
+                    adStatus.textContent = 'Ad generated!';
+                    adStatus.className = 'status-message success';
+                    adPreview.innerHTML = `<a href="${imgUrl}" target="_blank" style="font-size:1.1em;color:var(--accent-color-1);text-decoration:underline;">View Ad Image</a>`;
+                } else if (result.html) {
+                    adStatus.textContent = 'Ad generated!';
+                    adStatus.className = 'status-message success';
+                    adPreview.innerHTML = result.html;
+                } else if (result.message) {
+                    adStatus.textContent = 'Ad generated!';
+                    adStatus.className = 'status-message success';
+                    adPreview.innerHTML = `<span>${result.message}</span>`;
+                } else {
+                    adStatus.textContent = 'No ad content returned.';
+                    adStatus.className = 'status-message error';
+                    adPreview.innerHTML = '<span style="color: #F44336;">No ad generated.</span>';
+                }
+            } catch (e) {
+                adStatus.textContent = 'Error generating ad.';
+                adStatus.className = 'status-message error';
+                adPreview.innerHTML = '<span style="color: #F44336;">Error generating ad.</span>';
+            }
+            adBtn.disabled = false;
+        });
+        const WEBHOOK_URLS = {
+            sendNewsletter: 'https://phpstack-1469855-5807250.cloudwaysapps.com/webhook/sendNewsletter',
+            viewRecent: 'https://phpstack-1469855-5807250.cloudwaysapps.com/webhook/recent',
+            getSubscribers: 'https://phpstack-1469855-5807250.cloudwaysapps.com/webhook/subscribers',
+            unsubscribe: 'https://phpstack-1469855-5807250.cloudwaysapps.com/webhook/unsubscribe'
+        };
+
+        const elements = {
+            sendBtn: document.getElementById('send-newsletter-btn'),
+            sendStatus: document.getElementById('send-status'),
+            viewBtn: document.getElementById('view-recent-btn'),
+            viewStatus: document.getElementById('view-status'),
+            newsletterFrame: document.getElementById('newsletter-iframe'),
+            refreshSubscribersBtn: document.getElementById('refresh-subscribers-btn'),
+            subscriberStatus: document.getElementById('subscriber-status'),
+            subscriberList: document.getElementById('subscriber-list'),
+            subscriberChart: document.getElementById('subscriberChart')
+        };
+        
+        let chartInstance = null;
+
+        // Function to handle fetching and displaying data
+        async function fetchData(url, method = 'GET') {
+            try {
+                const response = await fetch(url, { method });
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                // Try to parse JSON, but if it fails, use a clone for text
+                try {
+                    const data = await response.clone().json();
+                    return data;
+                } catch (jsonError) {
+                    // If response is not JSON but status is OK, treat as success for any short, non-error text
+                    try {
+                        const text = (await response.text()).trim();
+                        if (response.status === 200 && text.length < 32 && !/^error[:]?/i.test(text)) {
+                            return { success: true, message: text };
+                        } else {
+                            return { error: 'Unexpected response from server.' };
+                        }
+                    } catch (textError) {
+                        return { error: 'Unexpected response from server.' };
+                    }
+                }
+            } catch (error) {
+                console.error("Fetch error:", error);
+                return { error: error.message };
+            }
+        }
+
+        // --- Event Listeners for Buttons ---
+
+        elements.sendBtn.addEventListener('click', async () => {
+            elements.sendBtn.disabled = true;
+            elements.sendStatus.textContent = 'Generating and sending newsletter... This may take a moment.';
+            elements.sendStatus.className = 'status-message';
+            const result = await fetchData(WEBHOOK_URLS.sendNewsletter, 'POST');
+            
+            if (result.error) {
+                elements.sendStatus.textContent = `Error: ${result.error}`;
+                elements.sendStatus.className = 'status-message error';
+            } else {
+                elements.sendStatus.textContent = 'Newsletter sent successfully!';
+                elements.sendStatus.className = 'status-message success';
+            }
+            elements.sendBtn.disabled = false;
+        });
+
+        elements.viewBtn.addEventListener('click', async () => {
+            elements.viewBtn.disabled = true;
+            elements.viewStatus.textContent = 'Fetching recent newsletter...';
+            elements.viewStatus.className = 'status-message';
+            elements.newsletterFrame.src = 'about:blank';
+
+            const result = await fetchData(WEBHOOK_URLS.viewRecent);
+
+            if (result.error) {
+                elements.viewStatus.textContent = `Error: ${result.error}`;
+                elements.viewStatus.className = 'status-message error';
+            } else {
+                elements.viewStatus.textContent = 'Newsletter loaded.';
+                elements.viewStatus.className = 'status-message success';
+                
+                // Assuming the webhook returns an array of objects, with one having 'html' key
+                const htmlContent = result && result[0] ? result[0].html : null;
+                if (htmlContent) {
+                    elements.newsletterFrame.srcdoc = htmlContent;
+                } else {
+                    elements.viewStatus.textContent = 'No recent newsletter found.';
+                    elements.viewStatus.className = 'status-message error';
+                }
+            }
+            elements.viewBtn.disabled = false;
+        });
+
+        elements.refreshSubscribersBtn.addEventListener('click', async () => {
+            elements.refreshSubscribersBtn.disabled = true;
+            elements.subscriberStatus.textContent = 'Loading subscriber list...';
+            elements.subscriberStatus.className = 'status-message';
+            elements.subscriberList.innerHTML = '';
+            
+            const subscribers = await fetchData(WEBHOOK_URLS.getSubscribers);
+
+            if (subscribers.error) {
+                elements.subscriberStatus.textContent = `Error: ${subscribers.error}`;
+                elements.subscriberStatus.className = 'status-message error';
+                elements.subscriberList.innerHTML = '<tr><td colspan="4">Failed to load subscriber list.</td></tr>';
+            } else if (subscribers.length > 0) {
+                elements.subscriberStatus.textContent = 'Subscriber list updated.';
+                elements.subscriberStatus.className = 'status-message success';
+                renderSubscribers(subscribers);
+                renderChart(subscribers);
+            } else {
+                elements.subscriberStatus.textContent = 'No subscribers found.';
+                elements.subscriberStatus.className = 'status-message';
+                elements.subscriberList.innerHTML = '<tr><td colspan="4">No subscribers found.</td></tr>';
+            }
+            elements.refreshSubscribersBtn.disabled = false;
+        });
+
+        // --- Rendering Functions ---
+
+        function renderSubscribers(subscribers) {
+            elements.subscriberList.innerHTML = '';
+            subscribers.forEach(subscriber => {
+                let data = subscriber;
+                if (subscriber.json) {
+                    data = subscriber.json;
+                }
+                const normalized = {};
+                Object.keys(data).forEach(key => {
+                    const cleanKey = key.toLowerCase().trim();
+                    const value = typeof data[key] === 'string' ? data[key].trim() : data[key];
+                    normalized[cleanKey] = value;
+                });
+                if (!normalized['name'] && !normalized['email']) return;
+                const name = normalized['name'] || 'N/A';
+                const emailRaw = normalized['email'] || '';
+                const email = typeof emailRaw === 'string' ? emailRaw.trim().toLowerCase() : emailRaw;
+                let status = normalized['status'] || 'N/A';
+                // Normalize status for comparison and display
+                const statusNormalized = (typeof status === 'string' ? status.trim().toLowerCase() : status);
+                // Always use the latest status from the sheet for button logic
+                let buttonLabel, buttonClass;
+                if (statusNormalized === 'connected') {
+                    buttonLabel = 'Unsubscribe';
+                    buttonClass = 'unsubscribe-btn';
+                } else {
+                    buttonLabel = 'Subscribe';
+                    buttonClass = 'subscribe-btn';
+                }
+                // Always display the normalized status in the UI
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${name}</td>
+                    <td>${email}</td>
+                    <td><span style=\"color: ${statusNormalized === 'connected' ? 'var(--success-color)' : 'var(--error-color)'};\">${statusNormalized}</span></td>
+                    <td>
+                        <button class=\"${buttonClass}\" data-email=\"${email}\">${buttonLabel}</button>
+                    </td>
+                `;
+                elements.subscriberList.appendChild(row);
+            });
+
+            // Attach event listeners for subscribe/unsubscribe
+            // Remove all previous event listeners by replacing the node (safe for small tables)
+            const oldList = elements.subscriberList;
+            const newList = oldList.cloneNode(true);
+            oldList.parentNode.replaceChild(newList, oldList);
+            elements.subscriberList = newList;
+
+            function setAllActionButtonsDisabled(disabled) {
+                document.querySelectorAll('.unsubscribe-btn, .subscribe-btn').forEach(btn => {
+                    btn.disabled = disabled;
+                });
+            }
+
+            function handleAction(type, email, button) {
+                return async function() {
+                    elements.subscriberStatus.textContent = 'Updating subscriber list...';
+                    elements.subscriberStatus.className = 'status-message';
+                    setAllActionButtonsDisabled(true);
+                    button.textContent = 'Updating...';
+                    let url = type === 'unsubscribe'
+                        ? `${WEBHOOK_URLS.unsubscribe}?email=${encodeURIComponent(email)}`
+                        : `https://phpstack-1469855-5807250.cloudwaysapps.com/webhook/unsub?email=${encodeURIComponent(email)}`;
+                    let result, updated;
+                    try {
+                        result = await fetchData(url);
+                        // Wait for Google Sheets to update
+                        await new Promise(res => setTimeout(res, 700));
+                        // Always fetch the latest list from the sheet after action
+                        updated = await fetchData(WEBHOOK_URLS.getSubscribers);
+                    } finally {
+                        setAllActionButtonsDisabled(false);
+                    }
+                    if (updated && !updated.error) {
+                        renderSubscribers(updated);
+                        renderChart(updated);
+                        // Find the updated subscriber and show their new status in the status message
+                        const updatedEmail = email.trim().toLowerCase();
+                        const updatedSub = updated.find(sub => {
+                            let d = sub;
+                            if (sub.json) d = sub.json;
+                            const e = (d.email || '').trim().toLowerCase();
+                            return e === updatedEmail;
+                        });
+                        let newStatus = 'unknown';
+                        if (updatedSub) {
+                            let s = updatedSub.status || (updatedSub.json && updatedSub.json.status) || '';
+                            newStatus = (typeof s === 'string' ? s.trim().toLowerCase() : s);
+                        }
+                        // If subscribing, but status is not 'connected', show warning
+                        if (type === 'subscribe' && newStatus !== 'connected') {
+                            elements.subscriberStatus.textContent = `Warning: Tried to subscribe, but status is still '${newStatus}'. Please check backend logic.`;
+                            elements.subscriberStatus.className = 'status-message error';
+                        } else {
+                            elements.subscriberStatus.textContent = `Status: ${newStatus}`;
+                            elements.subscriberStatus.className = 'status-message success';
+                        }
+                        // Scroll to the updated row for visual feedback
+                        setTimeout(() => {
+                            const rows = elements.subscriberList.querySelectorAll('tr');
+                            for (const row of rows) {
+                                const cells = row.querySelectorAll('td');
+                                if (cells.length > 1 && cells[1].textContent.trim().toLowerCase() === updatedEmail) {
+                                    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    row.style.background = '#222a22';
+                                    setTimeout(() => { row.style.background = ''; }, 1200);
+                                    break;
+                                }
+                            }
+                        }, 200);
+                    } else if (result && result.error) {
+                        elements.subscriberStatus.textContent = `Error: ${result.error}`;
+                        elements.subscriberStatus.className = 'status-message error';
+                    } else {
+                        elements.subscriberStatus.textContent = 'Failed to load updated subscriber list.';
+                        elements.subscriberStatus.className = 'status-message error';
+                    }
+                }
+            }
+
+            document.querySelectorAll('.unsubscribe-btn').forEach(button => {
+                button.addEventListener('click', handleAction('unsubscribe', button.dataset.email, button));
+            });
+            document.querySelectorAll('.subscribe-btn').forEach(button => {
+                button.addEventListener('click', handleAction('subscribe', button.dataset.email, button));
+            });
+        }
+
+        function renderChart(subscribers) {
+            // Normalize status keys and values for all subscribers
+            let connectedCount = 0;
+            let unsubscribedCount = 0;
+            subscribers.forEach(subscriber => {
+                let data = subscriber;
+                if (subscriber.json) {
+                    data = subscriber.json;
+                }
+                const normalized = {};
+                Object.keys(data).forEach(key => {
+                    const cleanKey = key.toLowerCase().trim();
+                    const value = typeof data[key] === 'string' ? data[key].trim() : data[key];
+                    normalized[cleanKey] = value;
+                });
+                let status = normalized['status'] || '';
+                const statusNormalized = (typeof status === 'string' ? status.trim().toLowerCase() : status);
+                if (statusNormalized === 'connected') connectedCount++;
+                if (statusNormalized === 'unsubscribed') unsubscribedCount++;
+            });
+
+            const data = {
+                labels: ['Active Subscribers', 'Unsubscribed'],
+                datasets: [{
+                    label: 'Subscriber Status',
+                    data: [connectedCount, unsubscribedCount],
+                    backgroundColor: [
+                        '#4CAF50',
+                        '#F44336'
+                    ],
+                    hoverOffset: 4
+                }]
+            };
+
+            const config = {
+                type: 'doughnut',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: getComputedStyle(document.documentElement).getPropertyValue('--text-color').trim()
+                            }
+                        }
+                    }
+                }
+            }
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            chartInstance = new Chart(elements.subscriberChart, config);
+        }
+    });
+</script>
+
+</body>
+</html>
